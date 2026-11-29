@@ -84,7 +84,7 @@ for item in items[:30]:
             "link": link.strip()
         })
 
-return news
+    return news
 def main():
     seen = load_seen()
 feeds = {}
