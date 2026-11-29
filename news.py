@@ -9,28 +9,28 @@ BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
 CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
 
 SOURCES = {
-"iXBT.games": "https://ixbt.games/export/news/rss.xml",
-"PlayGround": "http://www.playground.ru/rss/news.xml",
-"StopGame": "https://rss.stopgame.ru/rss_news.xml",
-"VGTimes": "https://vgtimes.ru/rss.xml",
-"GoHa.ru": "https://www.goha.ru/rss/news",
+    "iXBT.games": "https://ixbt.games/export/news/rss.xml",
+    "PlayGround": "http://www.playground.ru/rss/news.xml",
+    "StopGame": "https://rss.stopgame.ru/rss_news.xml",
+    "VGTimes": "https://vgtimes.ru/rss.xml",
+    "GoHa.ru": "https://www.goha.ru/rss/news",
 }
 
 STATE_FILE = "seen.json"
 
-def send_message(text):
+
+def send_message(message):
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    data = urllib.parse.urlencode({
+        "chat_id": CHAT_ID,
+        "text": message,
+        "disable_web_page_preview": "true",
+    }).encode("utf-8")
+    request = urllib.request.Request(url, data=data)
+    with urllib.request.urlopen(request, timeout=20) as response:
+        response.read()
 
-data = urllib.parse.urlencode({
-    "chat_id": CHAT_ID,
-    "text": text,
-    "disable_web_page_preview": "true"
-}).encode("utf-8")
 
-request = urllib.request.Request(url, data=data)
-
-with urllib.request.urlopen(request, timeout=20) as response:
-    response.read()
 def load_seen():
     try:
         with open(STATE_FILE, "r", encoding="utf-8") as file:
@@ -38,103 +38,98 @@ def load_seen():
     except (FileNotFoundError, json.JSONDecodeError):
         return None
 
+
 def save_seen(seen):
     with open(STATE_FILE, "w", encoding="utf-8") as file:
         json.dump(sorted(seen), file, ensure_ascii=False)
 
+
 def read_feed(source, feed_url):
     request = urllib.request.Request(
-feed_url,
-headers={"User-Agent": "GameNewsBot/1.0"}
-)
+        feed_url,
+        headers={"User-Agent": "GameNewsBot/1.0"},
+    )
+    with urllib.request.urlopen(request, timeout=25) as response:
+        root = ET.fromstring(response.read())
 
-with urllib.request.urlopen(request, timeout=25) as response:
-    root = ET.fromstring(response.read())
+    items = root.findall(".//item")
+    if not items:
+        items = root.findall(".//{*}entry")
 
-items = root.findall(".//item")
+    news = []
+    for item in items[:30]:
+        title_element = item.find("title")
+        if title_element is None:
+            title_element = item.find("{*}title")
+        if title_element is None:
+            continue
 
-if not items:
-    items = root.findall(".//{*}entry")
+        title = "".join(title_element.itertext()).strip()
+        link = item.findtext("link") or ""
 
-news = []
+        if not link:
+            link_element = item.find("{*}link")
+            if link_element is not None:
+                link = link_element.attrib.get("href", "")
 
-for item in items[:30]:
-    title_element = item.find("title")
-
-    if title_element is None:
-        title_element = item.find("{*}title")
-
-    if title_element is None:
-        continue
-
-    title = "".join(title_element.itertext()).strip()
-
-    link = item.findtext("link") or ""
-
-    if not link:
-        link_element = item.find("{*}link")
-
-        if link_element is not None:
-            link = link_element.attrib.get("href", "")
-
-    if link:
-        news.append({
-            "source": source,
-            "title": html.unescape(title),
-            "link": link.strip()
-        })
+        if link:
+            news.append({
+                "source": source,
+                "title": html.unescape(title),
+                "link": link.strip(),
+            })
 
     return news
+
+
 def main():
     seen = load_seen()
-feeds = {}
+    feeds = {}
 
-for source, url in SOURCES.items():
-    try:
-        feeds[source] = read_feed(source, url)
-        print("Получены новости:", source)
-    except Exception as error:
-        print("Ошибка источника:", source, error)
+    for source, feed_url in SOURCES.items():
+        try:
+            feeds[source] = read_feed(source, feed_url)
+            print("Получены новости:", source)
+        except Exception as error:
+            print("Ошибка источника:", source, error)
 
-if not feeds:
-    raise RuntimeError("Не удалось получить новости ни из одного источника")
+    if not feeds:
+        raise RuntimeError("Не удалось получить новости ни из одного источника")
 
-all_links = {
-    item["link"]
-    for items in feeds.values()
-    for item in items
-}
+    all_links = {
+        item["link"]
+        for items in feeds.values()
+        for item in items
+    }
 
-if seen is None:
-    save_seen(all_links)
-    print("Первичная настройка завершена. Старые новости пропущены.")
-    return
+    if seen is None:
+        save_seen(all_links)
+        print("Первичная настройка завершена. Старые новости пропущены.")
+        return
 
-new_items = []
+    new_items = []
+    for items in feeds.values():
+        for item in items:
+            if item["link"] not in seen:
+                new_items.append(item)
 
-for items in feeds.values():
-    for item in items:
-        if item["link"] not in seen:
-            new_items.append(item)
+    sent = 0
+    for item in new_items:
+        if sent >= 10:
+            break
 
-sent = 0
+        message = (
+            "🎮 " + item["title"] + "\n"
+            + "Источник: " + item["source"] + "\n"
+            + item["link"]
+        )
+        send_message(message)
+        seen.add(item["link"])
+        sent += 1
 
-for item in new_items:
-    if sent >= 10:
-        break
+    save_seen(seen)
+    print("Отправлено новостей:", sent)
 
-    message = (
-        "🎮 " + item["title"] + "\n"
-        "Источник: " + item["source"] + "\n"
-        + item["link"]
-    )
 
-    send_message(message)
-    seen.add(item["link"])
-    sent += 1
-
-save_seen(seen)
-
-print("Отправлено новостей:", sent)
-if name == "main":
+if __name__ == "__main__":
     main()
