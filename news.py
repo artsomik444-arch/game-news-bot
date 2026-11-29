@@ -5,8 +5,8 @@ import urllib.request
 import urllib.parse
 import xml.etree.ElementTree as ET
 
-BOT_TOKEN = os.environ["TELEGRAM_BOT_TOKEN"]
-CHAT_ID = os.environ["TELEGRAM_CHAT_ID"]
+BOT_TOKEN = os.environ["TELEGRAMBOT"]
+CHAT_ID = os.environ["TELEGRAM_ID"]
 
 SOURCES = {
 "iXBT.games": "https://ixbt.games/export/news/rss.xml",
