@@ -19,7 +19,7 @@ SOURCES = {
 STATE_FILE = "seen.json"
 
 def send_message(text):
-url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
 
 data = urllib.parse.urlencode({
     "chat_id": CHAT_ID,
