@@ -17,6 +17,7 @@ SOURCES = {
 }
 
 STATE_FILE = "seen.json"
+MAX_NEWS_PER_RUN = 10
 
 
 def send_message(message):
@@ -107,17 +108,29 @@ def main():
         print("Первичная настройка завершена. Старые новости пропущены.")
         return
 
-    new_items = []
-    for items in feeds.values():
-        for item in items:
-            if item["link"] not in seen:
-                new_items.append(item)
+    # Собираем новые публикации отдельно по каждому источнику.
+    new_by_source = {}
+    for source, items in feeds.items():
+        new_by_source[source] = [
+            item for item in items if item["link"] not in seen
+        ]
 
-    sent = 0
-    for item in new_items:
-        if sent >= 10:
+    # Чередуем источники, чтобы один сайт не занял всю подборку.
+    balanced_news = []
+    source_names = list(new_by_source.keys())
+    while len(balanced_news) < MAX_NEWS_PER_RUN:
+        added_this_round = False
+
+        for source in source_names:
+            if new_by_source[source] and len(balanced_news) < MAX_NEWS_PER_RUN:
+                balanced_news.append(new_by_source[source].pop(0))
+                added_this_round = True
+
+        if not added_this_round:
             break
 
+    sent = 0
+    for item in balanced_news:
         message = (
             "🎮 " + item["title"] + "\n"
             + "Источник: " + item["source"] + "\n"
