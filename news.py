@@ -32,18 +32,18 @@ request = urllib.request.Request(url, data=data)
 with urllib.request.urlopen(request, timeout=20) as response:
     response.read()
 def load_seen():
-try:
-with open(STATE_FILE, "r", encoding="utf-8") as file:
-return set(json.load(file))
-except (FileNotFoundError, json.JSONDecodeError):
-return None
+    try:
+        with open(STATE_FILE, "r", encoding="utf-8") as file:
+            return set(json.load(file))
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
 
 def save_seen(seen):
-with open(STATE_FILE, "w", encoding="utf-8") as file:
+    with open(STATE_FILE, "w", encoding="utf-8") as file:
 json.dump(sorted(seen), file, ensure_ascii=False)
 
 def read_feed(source, feed_url):
-request = urllib.request.Request(
+    request = urllib.request.Request(
 feed_url,
 headers={"User-Agent": "GameNewsBot/1.0"}
 )
@@ -86,7 +86,7 @@ for item in items[:30]:
 
 return news
 def main():
-seen = load_seen()
+    seen = load_seen()
 feeds = {}
 
 for source, url in SOURCES.items():
@@ -137,4 +137,4 @@ save_seen(seen)
 
 print("Отправлено новостей:", sent)
 if name == "main":
-main()
+    main()
