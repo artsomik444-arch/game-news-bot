@@ -6,8 +6,16 @@ on:
     - cron: "*/30 * * * *"
 
 jobs:
-  check-news:
+  send-test:
     runs-on: ubuntu-latest
     steps:
-      - name: Test automation
-        run: echo "Game News Bot is running!"
+      - name: Send Telegram test message
+        env:
+          BOT_TOKEN: ${{ secrets.TELEGRAMBOT }}
+          CHAT_ID: ${{ secrets.TELEGRAM_ID }}
+        run: |
+          curl --fail-with-body --silent --show-error \
+            --request POST \
+            "https://api.telegram.org/bot${BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${CHAT_ID}" \
+            --data-urlencode "text=Привет! Game News Bot подключён. Скоро здесь появятся игровые новости."
