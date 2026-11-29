@@ -1,0 +1,13 @@
+name: Game News Bot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/30 * * * *"
+
+jobs:
+  check-news:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test automation
+        run: echo "Game News Bot is running!"
