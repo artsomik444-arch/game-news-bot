@@ -40,7 +40,7 @@ def load_seen():
 
 def save_seen(seen):
     with open(STATE_FILE, "w", encoding="utf-8") as file:
-json.dump(sorted(seen), file, ensure_ascii=False)
+        json.dump(sorted(seen), file, ensure_ascii=False)
 
 def read_feed(source, feed_url):
     request = urllib.request.Request(
